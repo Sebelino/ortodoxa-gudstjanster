@@ -441,13 +441,27 @@
             color: var(--text);
         }
 
+        .copy-wrap {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        /* Right-aligned above the button, since the filter panel clips overflow */
         .copy-feedback {
+            position: absolute;
+            right: 0;
+            bottom: calc(100% + 4px);
             font-size: 0.8rem;
             color: var(--success);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            box-shadow: 0 2px 6px var(--shadow);
+            padding: 0.2rem 0.5rem;
             opacity: 0;
             transition: opacity 0.2s;
             white-space: nowrap;
-            flex-shrink: 0;
+            pointer-events: none;
         }
 
         .copy-feedback.visible {
@@ -568,8 +582,10 @@
             <div id="subscribe-section" class="subscribe-section hidden">
                 <span class="subscribe-label">ICS: <a href="/calendar" class="ics-help" title="Vad är ICS?">?</a></span>
                 <span id="subscribe-url" class="subscribe-url"></span>
-                <button class="copy-icon-btn" onclick="copySubscribeUrl()" title="Kopiera ICS-länk"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-                <span id="copy-feedback" class="copy-feedback">Kopierad!</span>
+                <span class="copy-wrap">
+                    <button class="copy-icon-btn" onclick="copySubscribeUrl()" title="Kopiera ICS-länk"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+                    <span id="copy-feedback" class="copy-feedback" role="status">Kopierad!</span>
+                </span>
             </div>
         </div>
         <div id="content">
