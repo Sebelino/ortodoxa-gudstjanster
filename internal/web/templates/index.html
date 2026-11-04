@@ -36,18 +36,12 @@
         {{template "a2hs-css" .}}
 
         .ics-help {
-            color: var(--link);
-            text-decoration: none;
-            border: 1px solid var(--border);
-            border-radius: 3px;
-            padding: 0 0.3rem;
-            font-size: 0.7rem;
-            line-height: 1.5;
-            vertical-align: middle;
+            color: var(--text-muted);
+            display: flex;
         }
 
         .ics-help:hover {
-            background: var(--surface-alt);
+            color: var(--link);
         }
 
         @media (max-width: 480px) {
@@ -409,6 +403,9 @@
             color: var(--filter-text);
             white-space: nowrap;
             flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
         }
 
         .subscribe-url {
@@ -580,10 +577,10 @@
             </div>
             <div id="lang-filter-options" class="filter-options"></div>
             <div id="subscribe-section" class="subscribe-section hidden">
-                <span class="subscribe-label">ICS: <a href="/calendar" class="ics-help" title="Vad är ICS?">?</a></span>
+                <span class="subscribe-label">Kalenderlänk <a href="/calendar" class="ics-help" title="Hur använder jag kalenderlänken?" aria-label="Hur använder jag kalenderlänken?"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></a></span>
                 <span id="subscribe-url" class="subscribe-url"></span>
                 <span class="copy-wrap">
-                    <button class="copy-icon-btn" onclick="copySubscribeUrl()" title="Kopiera ICS-länk"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+                    <button class="copy-icon-btn" onclick="copySubscribeUrl()" title="Kopiera kalenderlänk"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
                     <span id="copy-feedback" class="copy-feedback" role="status">Kopierad!</span>
                 </span>
             </div>
