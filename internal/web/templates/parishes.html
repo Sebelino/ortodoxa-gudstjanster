@@ -121,7 +121,7 @@
                     <div class="parish-card-body">
                         <div class="parish-name">{{.Name}}</div>
                         <div class="parish-tradition">{{if .Tradition}}{{.Tradition}}{{if .Patriarchate}} &middot; {{.Patriarchate}}{{end}}{{else}}{{.Patriarchate}}{{end}}</div>
-                        <div class="parish-address">{{.Address}}</div>
+                        <div class="parish-address">{{with .Hosts}}Firar i {{range $i, $h := .}}{{if $i}} och {{end}}{{$h.VenueName}}{{end}}{{else}}{{.Address}}{{end}}</div>
                     </div>
                 </a>
                 {{end}}
@@ -134,7 +134,7 @@
     <script>
         var parishes = [
             {{range .Groups}}{{range .Parishes}}
-            {name: "{{.ShortName}}", slug: "{{.Slug}}", lat: {{.Lat}}, lng: {{.Lng}}, address: "{{.Address}}", patriarchate: "{{.Patriarchate}}", site: "{{.SiteKey}}"},
+            {name: "{{.ShortName}}", slug: "{{.Slug}}", lat: {{.Lat}}, lng: {{.Lng}}, address: "{{.Address}}", patriarchate: "{{.Patriarchate}}", site: "{{.SiteKey}}", venues: [{{range .Hosts}}"{{.Slug}}", {{end}}]},
             {{end}}{{end}}
         ];
 
@@ -158,17 +158,26 @@
 
         var bounds = [];
         var groups = {};
+        var groupOf = {};
         parishes.forEach(function(p) {
-            if (!p.lat && !p.lng) return;
+            if (p.venues.length || (!p.lat && !p.lng)) return;
             // Parishes sharing a building share a marker, even when their uMap
             // markers are placed a few meters apart
             var key = p.site || p.lat + ',' + p.lng;
             if (!groups[key]) groups[key] = [];
             groups[key].push(p);
+            groupOf[p.slug] = key;
+        });
+        // A parish without a building of its own is listed at each building it uses
+        parishes.forEach(function(p) {
+            p.venues.forEach(function(slug) {
+                if (groupOf[slug]) groups[groupOf[slug]].push(p);
+            });
         });
         Object.values(groups).forEach(function(group) {
-            var lat = group.reduce(function(sum, p) { return sum + p.lat; }, 0) / group.length;
-            var lng = group.reduce(function(sum, p) { return sum + p.lng; }, 0) / group.length;
+            var owners = group.filter(function(p) { return !p.venues.length; });
+            var lat = owners.reduce(function(sum, p) { return sum + p.lat; }, 0) / owners.length;
+            var lng = owners.reduce(function(sum, p) { return sum + p.lng; }, 0) / owners.length;
             var colors = group.map(function(p) { return patriarchateColors[p.patriarchate] || '#888'; })
                 .filter(function(c, i, all) { return all.indexOf(c) === i; });
             // A building shared across patriarchates gets a pin split into their colors
@@ -182,7 +191,8 @@
                 fill = 'url(#g)';
             }
             var popup = group.map(function(p) {
-                return '<b><a href="/parish/' + p.slug + '">' + p.name + '</a></b><br>' + p.address;
+                var detail = p.venues.length ? 'Firar gudstj&auml;nst h&auml;r (ingen egen kyrka)' : p.address;
+                return '<b><a href="/parish/' + p.slug + '">' + p.name + '</a></b><br>' + detail;
             }).join('<hr style="margin:6px 0">');
             var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="25" height="41" viewBox="0 0 25 41">' + defs +
                 '<path d="M12.5 0C5.6 0 0 5.6 0 12.5C0 21.9 12.5 41 12.5 41S25 21.9 25 12.5C25 5.6 19.4 0 12.5 0z" fill="' + fill + '" stroke="#fff" stroke-width="1.5"/>' +

@@ -158,7 +158,18 @@
                     <span class="info-value">{{.Patriarchate}}</span>
                 </div>
                 {{end}}
-                {{if .Address}}
+                {{if .Hosts}}
+                <div class="info-row">
+                    <span class="info-label">Kyrka</span>
+                    <span class="info-value">Ingen egen kyrka, firar i andra f&ouml;rsamlingars lokaler</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Firar i</span>
+                    <span class="info-value">
+                        {{range $i, $h := .Hosts}}{{if $i}}<br>{{end}}<a href="/parish/{{$h.Slug}}">{{$h.VenueName}}</a> <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query={{$h.MapQuery}}" target="_blank" rel="noopener">Visa p&aring; karta</a>{{end}}
+                    </span>
+                </div>
+                {{else if .Address}}
                 <div class="info-row">
                     <span class="info-label">Adress</span>
                     <span class="info-value">
