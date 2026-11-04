@@ -546,7 +546,7 @@ func generateICS(services []model.ChurchService) string {
 
 		// Location
 		if s.Location != nil && *s.Location != "" {
-			writeICSLine(&sb, "LOCATION:"+escapeICS(*s.Location))
+			writeICSLine(&sb, "LOCATION:"+escapeICS(icsLocation(*s.Location)))
 		}
 
 		// Description with additional details

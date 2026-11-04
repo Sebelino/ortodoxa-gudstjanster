@@ -404,7 +404,7 @@ func TestGenerateICS(t *testing.T) {
 		"BEGIN:VEVENT",
 		"END:VEVENT",
 		"SUMMARY:Helig Liturgi",
-		"LOCATION:Stockholm",
+		"LOCATION:Stockholm\\, Sweden",
 		"DTSTART;TZID=Europe/Stockholm:20260308T100000",
 		"DURATION:PT1H",
 		"VERSION:2.0",

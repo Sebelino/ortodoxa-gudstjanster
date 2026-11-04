@@ -20,6 +20,25 @@ func streetKey(addr string) string {
 	return ""
 }
 
+// icsLocation drops any venue name in front of the street address, since
+// Google Calendar resolves a leading name to the wrong map location, and adds
+// the country so map apps don't look for the address abroad. Locations without
+// a recognizable street keep their name.
+func icsLocation(location string) string {
+	segments := strings.Split(location, ",")
+	for i, segment := range segments {
+		if address.StreetRe.MatchString(normalizeAddress(segment)) {
+			segments = segments[i:]
+			break
+		}
+	}
+	location = strings.TrimSpace(strings.Join(segments, ","))
+	if location == "" || strings.HasSuffix(location, ", Sweden") {
+		return location
+	}
+	return location + ", Sweden"
+}
+
 func normalizeAddress(s string) string {
 	return strings.ToLower(strings.Join(strings.Fields(s), " "))
 }

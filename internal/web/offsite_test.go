@@ -25,6 +25,24 @@ func TestStreetKey(t *testing.T) {
 	}
 }
 
+func TestICSLocation(t *testing.T) {
+	tests := []struct{ location, want string }{
+		{"Birger Jarlsgatan 92, 114 20 Stockholm", "Birger Jarlsgatan 92, 114 20 Stockholm, Sweden"},
+		{"Helige Nikolai ortodoxa kyrka, Bellmansgatan 13, 118 47 Stockholm, Sweden", "Bellmansgatan 13, 118 47 Stockholm, Sweden"},
+		{"Karolinska University Hospital Huddinge, Hälsovägen 13, 141 57 Huddinge", "Hälsovägen 13, 141 57 Huddinge, Sweden"},
+		{"St: Matteus kapell på Västra Kyrkogården, Sannaplan 1, 414 74 Göteborg", "Sannaplan 1, 414 74 Göteborg, Sweden"},
+		{" Bägerstavägen 68, Enskede", "Bägerstavägen 68, Enskede, Sweden"},
+		{"Borgs kyrka, 605 97 Norrköping", "Borgs kyrka, 605 97 Norrköping, Sweden"},
+		{"Södertälje", "Södertälje, Sweden"},
+		{"", ""},
+	}
+	for _, tt := range tests {
+		if got := icsLocation(tt.location); got != tt.want {
+			t.Errorf("icsLocation(%q) = %q, want %q", tt.location, got, tt.want)
+		}
+	}
+}
+
 func TestOffsiteVenue(t *testing.T) {
 	original := make([]umap.Parish, 0, len(parishes))
 	for _, p := range parishes {
