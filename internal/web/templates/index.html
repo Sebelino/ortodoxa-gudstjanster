@@ -454,6 +454,56 @@
             opacity: 1;
         }
 
+        .county-prompt {
+            background: var(--surface);
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 3px var(--shadow);
+            padding: 0.9rem 0.75rem;
+        }
+
+        .county-prompt-title {
+            font-weight: 600;
+            color: var(--parish-name);
+            margin-bottom: 0.2rem;
+        }
+
+        .county-prompt-text {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.6rem;
+        }
+
+        .county-prompt-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .county-chip {
+            background: var(--filter-bg);
+            color: var(--filter-text);
+            border: none;
+            border-radius: 999px;
+            padding: 0.35rem 0.75rem;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .county-chip:hover {
+            background: var(--filter-hover);
+        }
+
+        .county-prompt-note {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.7rem;
+        }
+
+        .county-prompt-note a {
+            color: var(--link);
+        }
+
         .offline-banner {
             display: none;
             background: var(--offline-bg);
@@ -505,6 +555,7 @@
     {{template "site-navbar" .}}
 
     <main>
+        <div id="county-prompt" class="county-prompt" style="display: none;"></div>
         <div id="filter-panel" class="filter-panel" style="display: none;">
             <div class="filter-header" onclick="toggleFilter()">
                 <span>Filtrera församlingar</span>
@@ -533,12 +584,15 @@
     <script>
         let allServices = [];
         let allParishes = [];
+        let totalParishCount = 0;
         let parishByName = {};
         let includedParishes = new Set();
         const ALL_LANGUAGES = ['Svenska', 'Engelska', 'Övrigt'];
         let includedLanguages = new Set(ALL_LANGUAGES);
         let collapsedCounties = new Set();
         let visibleWeeks = 2;
+        // True on a first visit, until the visitor picks a county or touches the filter
+        let needsCountyChoice = false;
 
         async function loadServices() {
             const content = document.getElementById('content');
@@ -553,6 +607,7 @@
                 allServices = await servicesRes.json();
                 if (parishesRes.ok) {
                     allParishes = await parishesRes.json();
+                    totalParishCount = allParishes.length;
                     // Only show parishes that have at least one service
                     const parishesWithServices = new Set(allServices.map(s => s.parish).filter(Boolean));
                     allParishes = allParishes.filter(p => parishesWithServices.has(p.name));
@@ -570,6 +625,7 @@
 
                 // Build filter panel
                 buildFilterPanel();
+                renderCountyPrompt();
 
                 // Render services
                 renderServices();
@@ -579,8 +635,15 @@
             }
         }
 
+        // Everything is shown until the visitor picks a county in the prompt
         function defaultIncludedParishes() {
-            const s = new Set(allParishes.filter(p => p.county === 'Stockholm').map(p => p.name));
+            const s = new Set(allParishes.map(p => p.name));
+            s.add('Övrigt');
+            return s;
+        }
+
+        function countyParishes(county) {
+            const s = new Set(allParishes.filter(p => p.county === county).map(p => p.name));
             s.add('Övrigt');
             return s;
         }
@@ -625,6 +688,7 @@
             // Load current format, or use default
             try {
                 const saved = localStorage.getItem('includedParishes');
+                needsCountyChoice = saved === null;
                 includedParishes = saved !== null ? new Set(JSON.parse(saved)) : defaultIncludedParishes();
             } catch (e) {
                 includedParishes = defaultIncludedParishes();
@@ -655,6 +719,40 @@
         function saveFilterState() {
             localStorage.setItem('includedParishes', JSON.stringify([...includedParishes]));
             localStorage.setItem('includedLanguages', JSON.stringify([...includedLanguages]));
+            if (needsCountyChoice) {
+                needsCountyChoice = false;
+                renderCountyPrompt();
+            }
+        }
+
+        function renderCountyPrompt() {
+            const prompt = document.getElementById('county-prompt');
+            if (!needsCountyChoice) {
+                prompt.style.display = 'none';
+                return;
+            }
+            const counties = [...new Set(allParishes.map(p => p.county).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b, 'sv'));
+            const coverage = totalParishCount > allParishes.length
+                ? `Än så länge visas scheman från ${allParishes.length} av ${totalParishCount} församlingar. `
+                : '';
+            prompt.innerHTML = `
+                <div class="county-prompt-title">Var vill du se gudstjänster?</div>
+                <div class="county-prompt-text">Här samlas gudstjänsttider från ortodoxa församlingar i Sverige. Välj ditt län för att se kommande gudstjänster. Du kan ändra valet senare.</div>
+                <div class="county-prompt-options">
+                    ${counties.map(c => `<button class="county-chip" onclick="chooseCounty('${escapeAttr(c)}')">${escapeHtml(countyDisplayName(c))}</button>`).join('')}
+                    <button class="county-chip" onclick="chooseCounty(null)">Hela Sverige</button>
+                </div>
+                <div class="county-prompt-note">${coverage}Hittar du inte din församling? <a href="/parishes">Se alla församlingar på kartan</a>.</div>`;
+            prompt.style.display = 'block';
+        }
+
+        // county === null keeps every parish selected
+        function chooseCounty(county) {
+            includedParishes = county === null ? defaultIncludedParishes() : countyParishes(county);
+            saveFilterState();
+            buildFilterPanel();
+            renderServices();
         }
 
         function getParishGroup(s) {
@@ -749,7 +847,8 @@
                 </label>`;
             }).join('');
 
-            filterPanel.style.display = 'block';
+            // The county prompt stands in for the filter panel until a choice is made
+            filterPanel.style.display = needsCountyChoice ? 'none' : 'block';
             document.getElementById('subscribe-section').classList.remove('hidden');
             updateSubscribeUrl();
         }
