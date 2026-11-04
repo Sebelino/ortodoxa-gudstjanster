@@ -22,8 +22,8 @@ var uppstandelseLocationMapping = []struct {
 	substring string
 	location  string
 }{
-	{"Sannaplan", "St: Matteus kapell på Västra Kyrkogården, Sannaplan 1, 414 74 Göteborg"},
-	{"Runstavsgatan", "Stefan Dečanskis kyrka, Runstavsgatan 9, 415 08 Göteborg"},
+	{"Sannaplan", "Sannaplan 1, 414 74 Göteborg"},
+	{"Runstavsgatan", "Runstavsgatan 9, 415 08 Göteborg"},
 }
 
 type UppstandelseScraper struct{ NoteCollector }

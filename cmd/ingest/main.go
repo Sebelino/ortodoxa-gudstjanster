@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"ortodoxa-gudstjanster/internal/address"
 	"ortodoxa-gudstjanster/internal/email"
 	"ortodoxa-gudstjanster/internal/firestore"
 	"ortodoxa-gudstjanster/internal/model"
@@ -154,7 +155,7 @@ func main() {
 		uploadParishes := map[string]scraper.UploadParishInfo{
 			"helige-giorgis": {
 				Name:      "Helige Giorgis",
-				Location:  "Helige Giorgis, Kyrkvägen 27, 182 74 Stocksund",
+				Location:  "Kyrkvägen 27, 182 74 Stocksund",
 				SourceURL: "https://www.facebook.com/share/17oMW5H9UN/?mibextid=wwXIfr",
 				SourceName: "Facebook",
 			},
@@ -281,6 +282,10 @@ func main() {
 				if title, ok := titleMap[result.services[i].ServiceName]; ok {
 					result.services[i].Title = title
 				}
+			}
+			if loc := result.services[i].Location; loc != nil {
+				normalized := address.Normalize(*loc)
+				result.services[i].Location = &normalized
 			}
 			if result.services[i].Time != nil {
 				key := result.services[i].Date + "|" + *result.services[i].Time

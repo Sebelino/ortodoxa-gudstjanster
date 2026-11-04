@@ -1,24 +1,19 @@
 package web
 
 import (
-	"regexp"
 	"strings"
 	"unicode"
 
+	"ortodoxa-gudstjanster/internal/address"
 	"ortodoxa-gudstjanster/internal/model"
 )
-
-// streetRe matches an address segment that starts with a street and number,
-// e.g. "Birger Jarlsgatan 92" or "Nynäsvägen 3C". It deliberately can't match
-// postal segments ("605 97 Norrköping") or bare venue names ("Trollhättan").
-var streetRe = regexp.MustCompile(`^\p{L}[\p{L}. -]*\s\d+\p{L}?`)
 
 // streetKey returns the lowercased street and number from an address, or "" if
 // it has none. Parish addresses may lead with a venue name ("Matteus Kapelle,
 // Sannaplan 3, Göteborg"), so every comma-separated segment is considered.
-func streetKey(address string) string {
-	for _, segment := range strings.Split(address, ",") {
-		if street := streetRe.FindString(normalizeAddress(segment)); street != "" {
+func streetKey(addr string) string {
+	for _, segment := range strings.Split(addr, ",") {
+		if street := address.StreetRe.FindString(normalizeAddress(segment)); street != "" {
 			return street
 		}
 	}
