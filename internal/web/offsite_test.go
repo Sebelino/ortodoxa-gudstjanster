@@ -96,3 +96,57 @@ func TestGenerateICSMarksOffsiteVenue(t *testing.T) {
 		t.Errorf("summary is missing the venue:\n%s", ics)
 	}
 }
+
+func TestOffsiteVenueHostedParish(t *testing.T) {
+	original := make([]umap.Parish, 0, len(parishes))
+	for _, p := range parishes {
+		original = append(original, umap.Parish{Slug: p.Slug, Name: p.Name, ShortName: p.ShortName, Address: p.Address, Venues: p.Venues})
+	}
+	t.Cleanup(func() { SetParishes(original) })
+	SetParishes([]umap.Parish{
+		{Slug: "uppstandelse", Name: "Kristi Uppståndelse", ShortName: "Kristi Uppståndelse", Address: "Sannaplan 1, Göteborg", Venues: []string{"rumanska", "serbiska", "saknas"}},
+		{Slug: "rumanska", Name: "Rumänska", ShortName: "Rumänska", Address: "S:t Matteus kapell, Sannaplan 1, Göteborg"},
+		{Slug: "serbiska", Name: "Serbiska", ShortName: "Sveti Stefan Dečanski", Address: "Runstavsgatan 9, Göteborg"},
+	})
+
+	tests := []struct {
+		name     string
+		location *string
+		want     string
+	}{
+		{"host with a venue name", ptr("Sannaplan 1, 414 74 Göteborg"), "S:t Matteus kapell"},
+		{"host without a venue name", ptr("Runstavsgatan 9, 415 08 Göteborg"), "Sveti Stefan Dečanski"},
+		{"elsewhere", ptr("Domkyrkan, Kyrkogatan 28, Göteborg"), "Domkyrkan"},
+		{"no location", nil, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := model.ChurchService{ParishSlug: "uppstandelse", Location: tt.location}
+			if got := offsiteVenue(s); got != tt.want {
+				t.Errorf("offsiteVenue() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+
+	// A service by another parish at the chapel names the chapel, not the guest
+	other := model.ChurchService{ParishSlug: "serbiska", Location: ptr("Sannaplan 1, Göteborg")}
+	if got := offsiteVenue(other); got != "S:t Matteus kapell" {
+		t.Errorf("offsiteVenue() for a visiting parish = %q, want %q", got, "S:t Matteus kapell")
+	}
+	if hosts := parishBySlug["uppstandelse"].Hosts(); len(hosts) != 2 {
+		t.Errorf("Hosts() = %d parishes, want 2 (unknown slugs skipped)", len(hosts))
+	}
+}
+
+func TestGenerateICSNamesHostedVenue(t *testing.T) {
+	ics := generateICS([]model.ChurchService{
+		{Parish: "Kristi Uppståndelse", Date: "2026-11-15", ServiceName: "Liturgi", OffsiteVenue: "S:t Matteus kapell", Hosted: true},
+		{Parish: "Kristi Uppståndelse", Date: "2026-11-19", ServiceName: "Öppen kyrka", Hosted: true},
+	})
+	if !strings.Contains(ics, "SUMMARY:Liturgi (i S:t Matteus kapell)") {
+		t.Errorf("summary is missing the venue:\n%s", ics)
+	}
+	if !strings.Contains(ics, "SUMMARY:Öppen kyrka\r\n") {
+		t.Errorf("summary without a location should be left alone:\n%s", ics)
+	}
+}

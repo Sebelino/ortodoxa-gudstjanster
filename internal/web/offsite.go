@@ -68,31 +68,48 @@ func isWordRune(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
+// lookupParish finds the parish a service belongs to.
+func lookupParish(s model.ChurchService) (ParishInfo, bool) {
+	if parish, ok := parishBySlug[s.ParishSlug]; ok {
+		return parish, true
+	}
+	parish, ok := parishByName[s.Parish]
+	return parish, ok
+}
+
 // offsiteVenue returns a short name for where a service is held if that differs
 // from the parish's own address, and "" otherwise. Services with no location,
 // and parishes without a comparable address, are never treated as off-site.
+// A parish without a building of its own has every located service named.
 func offsiteVenue(s model.ChurchService) string {
 	if s.Location == nil || strings.TrimSpace(*s.Location) == "" {
 		return ""
 	}
-	parish, ok := parishBySlug[s.ParishSlug]
+	parish, ok := lookupParish(s)
 	if !ok {
-		parish, ok = parishByName[s.Parish]
-	}
-	if !ok || parish.street == "" || hasStreet(*s.Location, parish.street) {
 		return ""
+	}
+	hosts := parish.Hosts()
+	if len(hosts) == 0 && (parish.street == "" || hasStreet(*s.Location, parish.street)) {
+		return ""
+	}
+	for _, host := range hosts {
+		if host.street != "" && hasStreet(*s.Location, host.street) {
+			return host.VenueName()
+		}
 	}
 
 	// Prefer the name of a known parish at that address. An address shared by
-	// several parishes can't be attributed to one of them.
-	var hosts []ParishInfo
+	// several parishes can't be attributed to one of them, and a parish without
+	// a building of its own doesn't name one.
+	var owners []ParishInfo
 	for _, p := range parishes {
-		if p.street != "" && hasStreet(*s.Location, p.street) {
-			hosts = append(hosts, p)
+		if len(p.Venues) == 0 && p.street != "" && hasStreet(*s.Location, p.street) {
+			owners = append(owners, p)
 		}
 	}
-	if len(hosts) == 1 {
-		return hosts[0].ShortName
+	if len(owners) == 1 {
+		return owners[0].VenueName()
 	}
 	venue, _, _ := strings.Cut(*s.Location, ",")
 	return strings.TrimSpace(venue)

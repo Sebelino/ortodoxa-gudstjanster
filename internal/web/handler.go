@@ -539,7 +539,9 @@ func generateICS(services []model.ChurchService) string {
 		if s.Title != "" {
 			summaryText = s.Title
 		}
-		if s.OffsiteVenue != "" {
+		if s.Hosted && s.OffsiteVenue != "" {
+			summaryText += " (i " + s.OffsiteVenue + ")"
+		} else if s.OffsiteVenue != "" {
 			summaryText += " (obs: " + s.OffsiteVenue + ")"
 		}
 		writeICSLine(&sb, "SUMMARY:"+escapeICS(summaryText))
@@ -760,6 +762,9 @@ func filterAndSort(services []model.ChurchService) []model.ChurchService {
 
 	for i := range future {
 		future[i].OffsiteVenue = offsiteVenue(future[i])
+		if p, ok := lookupParish(future[i]); ok && len(p.Hosts()) > 0 {
+			future[i].Hosted = true
+		}
 	}
 
 	return future

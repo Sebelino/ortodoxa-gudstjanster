@@ -27,6 +27,7 @@ type Parish struct {
 	Patriarchate       string   `json:"patriarchate" firestore:"patriarchate"`
 	Description        string   `json:"description" firestore:"description"`
 	MapQuery           string   `json:"map_query" firestore:"map_query"`
+	Venues             []string `json:"venues,omitempty" firestore:"venues"` // slugs of the parishes whose buildings it worships in, if it has none of its own
 	Lat                float64  `json:"lat" firestore:"lat"`
 	Lng                float64  `json:"lng" firestore:"lng"`
 }
@@ -84,6 +85,14 @@ func FetchParishes() ([]Parish, error) {
 				lang = strings.TrimSpace(lang)
 				if lang != "" {
 					p.SecondaryLanguages = append(p.SecondaryLanguages, lang)
+				}
+			}
+		}
+		if v := str(f.Properties["venues"]); v != "" {
+			for _, slug := range strings.Split(v, ",") {
+				slug = strings.TrimSpace(slug)
+				if slug != "" {
+					p.Venues = append(p.Venues, slug)
 				}
 			}
 		}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"ortodoxa-gudstjanster/internal/address"
 	"ortodoxa-gudstjanster/internal/umap"
 )
 
@@ -24,8 +25,37 @@ type ParishInfo struct {
 	MapQuery           string
 	Lat                float64
 	Lng                float64
+	Venues             []string // slugs of host parishes, for a parish without a building of its own
 
 	street string // normalized street and number, see streetKey
+}
+
+// Hosts returns the parishes whose buildings p worships in, or nil if p has a
+// building of its own.
+func (p ParishInfo) Hosts() []ParishInfo {
+	var hosts []ParishInfo
+	for _, slug := range p.Venues {
+		if host, ok := parishBySlug[slug]; ok {
+			hosts = append(hosts, host)
+		}
+	}
+	return hosts
+}
+
+// VenueName names p's building for other parishes' services held there: the
+// venue name in front of the street address if there is one ("S:t Matteus
+// kapell, Sannaplan 1"), otherwise the parish's short name.
+func (p ParishInfo) VenueName() string {
+	segments := strings.Split(p.Address, ",")
+	for i, segment := range segments {
+		if address.StreetRe.MatchString(normalizeAddress(segment)) {
+			if i > 0 {
+				return strings.TrimSpace(strings.Join(segments[:i], ","))
+			}
+			break
+		}
+	}
+	return p.ShortName
 }
 
 // SiteKey identifies the building a parish worships in: its street address and
@@ -68,6 +98,7 @@ func SetParishes(umapParishes []umap.Parish) {
 			MapQuery:           mapQuery(p),
 			Lat:                p.Lat,
 			Lng:                p.Lng,
+			Venues:             p.Venues,
 			street:             streetKey(p.Address),
 		}
 	}

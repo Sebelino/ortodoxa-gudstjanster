@@ -208,6 +208,12 @@
             font-size: 0.8rem;
         }
 
+        .offsite-note.offsite-unknown {
+            background: none;
+            border: 1px dashed var(--border);
+            color: var(--text-muted);
+        }
+
         .offsite-note svg {
             flex-shrink: 0;
             width: 0.8rem;
@@ -1095,9 +1101,16 @@
 
         function serviceNameCell(service) {
             const name = escapeHtml(service.title || service.service_name);
-            if (!service.offsite_venue) return name;
-            const address = escapeHtml(service.location).replace(/"/g, '&quot;');
-            return `<div class="service-line"><span>${name}</span><span class="offsite-note" title="${address}"><svg viewBox="0 0 24 24" role="img" aria-label="Plats"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>${escapeHtml(service.offsite_venue)}</span></div>`;
+            const pin = '<svg viewBox="0 0 24 24" role="img" aria-label="Plats"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+            if (service.offsite_venue) {
+                const address = escapeHtml(service.location).replace(/"/g, '&quot;');
+                return `<div class="service-line"><span>${name}</span><span class="offsite-note" title="${address}">${pin}${escapeHtml(service.offsite_venue)}</span></div>`;
+            }
+            // A parish without a building of its own can be anywhere, so say when the source doesn't tell
+            if (service.hosted) {
+                return `<div class="service-line"><span>${name}</span><span class="offsite-note offsite-unknown">${pin}Plats ej angiven</span></div>`;
+            }
+            return name;
         }
 
         function escapeHtml(text) {
