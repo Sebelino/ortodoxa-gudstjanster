@@ -55,6 +55,8 @@ export OPENAI_API_KEY=your-api-key
 go run ./cmd/ingest
 ```
 
+Note: this writes to the production Firestore and reloads the live site (`cmd/ingest` posts to `https://ortodoxagudstjanster.se/reload-parishes`).
+
 ### Environment Variables
 
 **Web Server:**
@@ -255,7 +257,7 @@ This prevents broken scrapers or flaky networks from silently replacing good dat
 ## Parish Data (uMap)
 
 Parishes come from the [Ortodoxi i Sverige](https://umap.openstreetmap.fr/sv/map/ortodoxi-i-sverige_1414550) uMap. Each ingestion run syncs them to Firestore and calls `/reload-parishes`, so uMap edits show up after the next run. Notable marker properties:
-- `address` - A leading venue name ("S:t Matteus kapell, Sannaplan 1, Göteborg") is used as the location tag when other parishes hold services there; otherwise the tag uses `short_name`
+- `address` - A leading venue name ("Sankt Matteus kapell, Sannaplan 1, 414 74 Göteborg") is used as the location tag when other parishes hold services there; otherwise the tag uses `short_name`
 - `venues` - Comma-separated slugs of host parishes, for a parish without a building of its own (e.g. Kristi Uppståndelse: `rumanska-goteborg, sveti-stefan-decanski-goteborg`). Such a parish gets no pin of its own on `/parishes` but is listed in its hosts' popups. Its parish page shows the host buildings instead of an address. Every one of its services gets a location tag ("Plats ej angiven" when the event has no location), and ICS titles get "(i <venue>)" instead of "(obs: <venue>)"
 - Parishes at the same street address and town share one map marker, even if their uMap markers are placed apart
 
