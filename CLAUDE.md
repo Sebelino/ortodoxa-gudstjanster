@@ -42,7 +42,7 @@ export FIRESTORE_COLLECTION=services
 go run ./cmd/server
 ```
 
-The server starts on port 8080 (configurable via `PORT` env var).
+The server starts on port 8080 (configurable via `PORT` env var). Templates are embedded in the binary, so restart the server after changing HTML.
 
 ### Ingestion Job (requires GCS and OpenAI API)
 
@@ -241,6 +241,17 @@ When a scraper returns fewer services than are currently stored in Firestore for
 
 This prevents broken scrapers or flaky networks from silently replacing good data with incomplete data.
 
+## Locations
+
+- Scrapers should output locations as "Street N, postcode City", without ", Sweden"
+- `address.Normalize` runs on every service during ingestion; its `canonical` map fixes known address variants
+- Stored locations keep a leading venue name, since the location tag falls back to it. `icsLocation` strips the venue name and adds ", Sweden" only when writing the ICS feed
+
+## Web Frontend
+
+- All user-facing text is in Swedish. Instructions should use the names shown on Swedish-language devices (e.g. "Synkronisera", "Lägg till prenumererad kalender")
+- The start page and `/calendar` share the saved filters in localStorage (`includedParishes`, `includedLanguages`) and the link-building code in the `subscribe-js` template in `_theme.html`. Change both pages together
+
 ## Parish Data (uMap)
 
 Parishes come from the [Ortodoxi i Sverige](https://umap.openstreetmap.fr/sv/map/ortodoxi-i-sverige_1414550) uMap. Each ingestion run syncs them to Firestore and calls `/reload-parishes`, so uMap edits show up after the next run. Notable marker properties:
@@ -264,6 +275,7 @@ Permanent cache for OpenAI Vision API results:
 - Keyed by image checksum (SHA256)
 - Stored in GCS bucket `ortodoxa-gudstjanster-ortodoxa-store`
 - Prevents re-processing identical images
+- Cache keys carry a version prefix (e.g. `gomos-ocr/v3/`). Bumping it sends every image to OpenAI again, which costs money; do it only when a prompt change requires it
 
 ### Title Cache (GCS)
 
@@ -294,10 +306,14 @@ The Gomos scraper filters duplicate images (same schedule in Swedish/Greek) befo
 ## Testing
 
 ```bash
+# Unit tests (fast, offline)
+go test ./internal/web/ ./internal/address/ ./cmd/ingest/
+
+# Scraper tests against the live websites
 ./run_tests.sh
 ```
 
-Requires `OPENAI_API_KEY` in `gitignore/apikey.txt`. Tests verify each scraper returns events.
+`run_tests.sh` requires `OPENAI_API_KEY` in `gitignore/apikey.txt` and verifies each scraper returns events.
 
 ## Deployment (Google Cloud)
 
