@@ -384,9 +384,16 @@
 
         .a2hs-text span, .gplay-text span { color: var(--text-muted); }
 
-        .a2hs-share-icon {
+        .a2hs-step-icon {
             vertical-align: -2px;
             color: var(--link);
+        }
+
+        .a2hs-steps {
+            margin: 0;
+            padding-left: 1.1rem;
+            color: var(--text-muted);
+            line-height: 1.5;
         }
 
         .a2hs-close, .gplay-close {
@@ -421,7 +428,11 @@
         <img src="/apple-touch-icon.png" alt="" class="a2hs-icon">
         <div class="a2hs-text">
             <strong>Lägg till på hemskärmen</strong>
-            <span>Tryck på <svg class="a2hs-share-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M8 7l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg> och sedan "Lägg till på hemskärmen"</span>
+            <ol class="a2hs-steps">
+                <li>Tryck på <svg class="a2hs-step-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-label="tre punkter"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg> eller <svg class="a2hs-step-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-label="meny"><path d="M4 6h16M4 12h16M4 18h16"/></svg> vid adressfältet</li>
+                <li>Tryck på <svg class="a2hs-step-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M8 7l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg> Dela</li>
+                <li>Välj "Lägg till på hemskärmen"</li>
+            </ol>
         </div>
     </div>
 {{end}}
