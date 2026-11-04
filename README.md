@@ -6,17 +6,19 @@ En webbtjänst som samlar gudstjänstscheman från östortodoxa församlingar i 
 
 ## Funktioner
 
-- Samlar scheman från flera östortodoxa församlingar i Sverige
-- Webbgränssnitt för att bläddra bland kommande gudstjänster
-- Filtrera efter församling
-- ICS-kalenderflöde för prenumeration i Google Kalender, Apple Kalender m.fl.
+- Samlar scheman från östortodoxa församlingar i flera län
+- Välj län och församlingar att följa, och filtrera efter språk
+- Personlig kalenderlänk (ICS) för de församlingar du har valt, för Google Kalender, Apple Kalender m.fl.
+- Församlingssidor och en karta över ortodoxa församlingar i hela Sverige
+- Markerar gudstjänster som hålls på annan plats än församlingens vanliga adress
+- Android-app och stöd för att lägga till webbplatsen på hemskärmen i iOS
 - JSON-API för programmatisk åtkomst
 
 ## Arkitektur
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│ Insamling (var 6:e timme)                                │
+│ Insamling (var 3:e timme, 06–21)                         │
 │ Cloud Scheduler → Cloud Run Job → Scraping → Firestore   │
 └──────────────────────────────────────────────────────────┘
                                           ↓
@@ -26,54 +28,62 @@ En webbtjänst som samlar gudstjänstscheman från östortodoxa församlingar i 
 └──────────────────────────────────────────────────────────┘
 ```
 
-Data samlas in av ett schemalagt jobb som kör alla scrapers och sparar resultaten i Firestore. Webbservern läser sedan från Firestore för snabb responstid.
+Ett schemalagt jobb kör alla scrapers och sparar resultaten i Firestore. Vissa församlingar publicerar sina scheman som bilder eller fritext; de tolkas med OpenAI:s API. Webbservern läser från Firestore för snabb responstid.
 
 ## Församlingar
 
-- Finska Ortodoxa Församlingen (Helige Nikolai)
-- St. Georgios Cathedral (Grekisk-ortodoxa)
-- Heliga Anna av Novgorod
-- Kristi Förklarings Ortodoxa Församling (Rysk-ortodoxa)
-- Sankt Sava (Serbisk-ortodoxa)
-- Sankt Göran (Rumänsk-ortodoxa)
+**Stockholms län**
+- Helige Nikolai ortodoxa kyrka (Stockholm)
+- St. Georgios Cathedral (Stockholm)
+- Kristi Förklarings Ortodoxa Församling (Stockholm)
+- Helige Sergij rysk-ortodoxa församling (Stockholm)
+- Pochaiv-ikonens ukrainsk-ortodoxa församling (Stockholm)
+- Sankt Göran (Stockholm)
+- Sankt Sava (Enskede)
+- Heliga Anna av Novgorod (Stocksund)
+- Helige Giorgis (Stocksund)
+- St. Ignatios (Södertälje)
+
+**Västra Götalands län**
+- Kristi Uppståndelses Ortodoxa församling (Göteborg)
+
+**Örebro län**
+- De Helige Demetrios & Nestor grekisk-ortodoxa församling (Örebro)
+
+**Östergötlands län**
+- Helige Sigfrid och Rafael (Linköping)
+- Rumänska ortodoxa kyrkan i Linköping (Linköping)
+
+Dessutom visas Ortodoxt sommarläger. De flesta ortodoxa församlingar i Sverige publicerar ännu inga scheman här; alla finns på kartan på [ortodoxagudstjanster.se/parishes](https://ortodoxagudstjanster.se/parishes).
 
 ## Användning
 
 ### Webbgränssnitt
 
-Besök [ortodoxagudstjanster.se](https://ortodoxagudstjanster.se) för att bläddra bland kommande gudstjänster. Du kan filtrera efter församling och expandera varje gudstjänst för detaljer.
+Besök [ortodoxagudstjanster.se](https://ortodoxagudstjanster.se). Vid första besöket väljer du ditt län, och sedan kan du justera vilka församlingar och språk som visas i filterpanelen. Valet sparas i webbläsaren.
 
 ### Kalenderprenumeration
 
-Prenumerera på ICS-flödet för att få gudstjänsterna i din kalenderapp:
+Kalenderlänken finns längst ner i filterpanelen på startsidan och på [ortodoxagudstjanster.se/calendar](https://ortodoxagudstjanster.se/calendar), tillsammans med instruktioner för Google Kalender, Apple Kalender och andra appar. Länken innehåller de församlingar och språk du har valt.
 
-```
-https://ortodoxagudstjanster.se/calendar.ics
-```
+### API
 
-Du kan välja specifika församlingar med parametern `include`:
+| Endpoint | Beskrivning |
+|----------|-------------|
+| `GET /api/services` | Alla gudstjänster som JSON |
+| `GET /api/parishes` | Alla församlingar med adress, län och koordinater |
+| `GET /api/last-updated` | ID för senaste insamlingen (en tidsstämpel i UTC) |
+| `GET /calendar.ics` | ICS-flöde (se parametrar nedan) |
 
-```
-https://ortodoxagudstjanster.se/calendar.ics?include=St.%20Georgios%20Cathedral
-```
+Parametrar för `/calendar.ics`:
 
-#### Lägga till i Google Kalender
+| Parameter | Beskrivning |
+|-----------|-------------|
+| `includeCounties` | Kommaseparerade län, t.ex. `Stockholm,Örebro`. Nya församlingar i länet tas med automatiskt. |
+| `includeParishes` | Kommaseparerade församlingsnamn |
+| `includeLang` | Kommaseparerade språk: `Svenska`, `Engelska`, `Övrigt` |
 
-1. Öppna [Google Calendar](https://calendar.google.com) i webbläsaren
-2. Klicka på **+** bredvid "Andra kalendrar" i vänstermenyn
-3. Välj **Från webbadress** / **From URL**
-4. Klistra in URL:en: `https://ortodoxagudstjanster.se/calendar.ics`
-5. Klicka på **Lägg till kalender**
-
-Kalendern synkroniseras automatiskt med nya gudstjänster.
-
-### JSON-API
-
-```
-GET /services
-```
-
-Returnerar alla kommande gudstjänster som JSON.
+Utan parametrar returneras församlingarna i Stockholms län. De äldre parametrarna `include` och `exclude` fungerar fortfarande för befintliga prenumerationer.
 
 ## Utveckling
 
@@ -119,8 +129,12 @@ Servern startar på http://localhost:8080.
 |----------|-------------|----------|
 | `GCP_PROJECT_ID` | GCP-projekt-ID | (krävs) |
 | `FIRESTORE_COLLECTION` | Firestore-collection | `services` |
-| `GCS_BUCKET` | GCS-bucket för Vision API-cache | (krävs) |
-| `OPENAI_API_KEY` | Krävs för OCR-baserade scrapers | (krävs) |
+| `GCS_BUCKET` | GCS-bucket för cache av API-svar och titlar | (krävs) |
+| `GCS_UPLOAD_BUCKET` | GCS-bucket med manuellt uppladdade schemabilder | - |
+| `OPENAI_API_KEY` | Krävs för scrapers som tolkar bilder och fritext | (krävs) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_TO` | Mejlaviseringar när en scraper misslyckas | - |
+
+Om en scraper returnerar betydligt färre gudstjänster än vad som redan finns sparat behålls den gamla datan, den avvisade datan sparas i GCS och en avisering skickas.
 
 ### Köra med Docker
 
@@ -145,24 +159,32 @@ docker run \
 ### Tester
 
 ```bash
-OPENAI_API_KEY=din-nyckel go test ./...
+# Enhetstester
+go test ./internal/web/ ./internal/address/ ./cmd/ingest/
+
+# Scrapertester mot de riktiga webbplatserna (läser API-nyckeln från gitignore/apikey.txt)
+./run_tests.sh
 ```
 
 ### Hjälpskript
 
-Se [scripts/README.md](scripts/README.md) för verktyg som inspekterar Firestore-data.
+Katalogen `scripts/` innehåller verktyg för att inspektera och rätta Firestore-data, hantera markörerna på församlingskartan och driftsätta. [scripts/README.md](scripts/README.md) beskriver `inspect-firestore.go` och `list-titles.go`.
 
 ## Driftsättning
 
-Tjänsten körs på Google Cloud Run. Infrastruktur hanteras med Terraform i `terraform/`.
+Tjänsten körs på Google Cloud Run. Infrastruktur hanteras med Terraform i `terraform/`; se [terraform/README.md](terraform/README.md).
 
 ```bash
-cd terraform
-terraform init
-terraform apply
+# Bygg och driftsätt en ny version (webbserver och insamlingsjobb)
+./scripts/deploy.sh
+
+# Kör insamlingen direkt i stället för att vänta på nästa schemalagda körning
+gcloud run jobs execute ortodoxa-gudstjanster-ingest --region=europe-north1
 ```
 
-Se [terraform/README.md](terraform/README.md) för detaljerade instruktioner.
+## Android-app
+
+Katalogen `android/` innehåller en Trusted Web Activity som paketerar webbplatsen som en Android-app (`se.ortodoxagudstjanster.twa`). Bygg med `cd android && ./gradlew assembleRelease`.
 
 ## Mer information
 
