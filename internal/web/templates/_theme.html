@@ -537,3 +537,46 @@
         updateThemeIcon();
     </script>
 {{end}}
+{{define "subscribe-js"}}
+    <script>
+        // Shared by the start page and /calendar so both build the same calendar link
+        const ALL_LANGUAGES = ['Svenska', 'Engelska', 'Övrigt'];
+
+        function countyDisplayName(county) {
+            const names = { 'Stockholm': 'Stockholms län' };
+            return names[county] || county;
+        }
+
+        // Splits the selection into counties where every parish is chosen, so the
+        // link picks up new parishes there, and the remaining individual parishes.
+        function groupSelection(parishes, includedParishes) {
+            const countyGroups = {};
+            parishes.forEach(p => {
+                if (!countyGroups[p.county]) countyGroups[p.county] = [];
+                countyGroups[p.county].push(p);
+            });
+            const counties = [];
+            const individual = [];
+            Object.entries(countyGroups).forEach(([county, ps]) => {
+                if (ps.every(p => includedParishes.has(p.name))) {
+                    counties.push(county);
+                } else {
+                    ps.filter(p => includedParishes.has(p.name)).forEach(p => individual.push(p));
+                }
+            });
+            return { counties, individual };
+        }
+
+        function buildSubscribeUrl(parishes, includedParishes, includedLanguages) {
+            const params = new URLSearchParams();
+            const { counties, individual } = groupSelection(parishes, includedParishes);
+            if (counties.length > 0) params.set('includeCounties', counties.join(','));
+            if (individual.length > 0) params.set('includeParishes', individual.map(p => p.name).join(','));
+            if (includedLanguages.size < ALL_LANGUAGES.length) {
+                params.set('includeLang', [...includedLanguages].join(','));
+            }
+            params.set('v', Math.random().toString(36).slice(2, 6));
+            return window.location.origin + '/calendar.ics?' + params.toString();
+        }
+    </script>
+{{end}}

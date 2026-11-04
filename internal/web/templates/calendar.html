@@ -133,63 +133,119 @@
     <main>
         <h1 class="page-title">Kalenderprenumeration</h1>
         <div class="calendar-container">
-            <h2>ICS-kalenderflöde</h2>
             <p>
-                Prenumerera på gudstjänsterna i din kalenderapp genom att använda ICS-flödet.
-                Kalendern synkroniseras automatiskt med nya gudstjänster.
+                Prenumerera på gudstjänsterna i din egen kalenderapp, till exempel Google Kalender
+                eller Apple Kalender. Kalendern uppdateras automatiskt när nya gudstjänster läggs till.
             </p>
 
-            <div class="ics-url-box">
-                <code id="ics-url">https://ortodoxagudstjanster.se/calendar.ics</code>
-                <button class="copy-btn" onclick="copyUrl()">Kopiera</button>
-                <span id="copy-feedback" class="copy-feedback">Kopierad!</span>
+            <h2>Din kalenderlänk</h2>
+            <div id="link-loading" class="note">Laddar...</div>
+            <div id="link-empty" hidden>
+                <p>
+                    Du har inte valt några församlingar ännu. Välj vilka församlingar du vill följa på
+                    <a href="/">startsidan</a>, så visas din kalenderlänk här.
+                </p>
             </div>
-
-            <p>
-                Du kan välja specifika församlingar med parametern <code>include</code>:
-            </p>
-            <div class="ics-url-box">
-                <code>https://ortodoxagudstjanster.se/calendar.ics?include=St.%20Georgios%20Cathedral</code>
+            <div id="link-ready" hidden>
+                <p>
+                    Länken innehåller gudstjänsterna du har valt att visa på startsidan:
+                    <strong id="link-summary"></strong>.
+                </p>
+                <div class="ics-url-box">
+                    <code id="ics-url"></code>
+                    <button class="copy-btn" onclick="copyUrl()">Kopiera</button>
+                    <span id="copy-feedback" class="copy-feedback">Kopierad!</span>
+                </div>
+                <p class="note">
+                    Vill du följa andra församlingar? Ändra urvalet på <a href="/">startsidan</a> och
+                    prenumerera med den nya länken. En kalender du redan prenumererar på ändras inte av sig själv.
+                </p>
             </div>
-            <p class="note">
-                Tips: Du kan också kopiera en kalenderlänk med dina aktuella filterval direkt från
-                <a href="/">startsidan</a>, under "Kalenderlänk" längst ner i filterpanelen.
-            </p>
-
-            <img src="/static/gcal0.jpg" />
 
             <h2>Lägga till i Google Kalender</h2>
             <ol>
-                <li>Öppna <a href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl" target="_blank" rel="noopener">Google Calendar</a> i webbläsaren, fliken <strong>Från webbadress</strong></li>
-                <li>Klistra in URL:en: <code>https://ortodoxagudstjanster.se/calendar.ics</code></li>
-                <li>Klicka på <strong>Lägg till kalender</strong></li>
-                <li>Öppna <a href="https://calendar.google.com/" target="_blank" rel="noopener">Google Calendar</a>-appen</li>
+                <li>Kopiera din kalenderlänk ovan</li>
+                <li>Öppna <a href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl" target="_blank" rel="noopener">Google Kalender</a> i webbläsaren, fliken <strong>Från webbadress</strong></li>
+                <li>Klistra in länken och klicka på <strong>Lägg till kalender</strong></li>
+                <li>Öppna Google Kalender-appen i telefonen</li>
                 <li>Gå till Inställningar och klicka på <strong>Ortodoxa Gudstjänster</strong></li>
                 <li>Slå på <strong>Sync</strong></li>
             </ol>
 
-            <img src="/static/gcal1.jpg" />
-            <img src="/static/gcal2.jpg" />
-            <img src="/static/gcal3.jpg" />
+            <img src="/static/gcal1.jpg" alt="" />
+            <img src="/static/gcal2.jpg" alt="" />
+            <img src="/static/gcal3.jpg" alt="" />
 
             <h2>Lägga till i Apple Kalender</h2>
             <ol>
+                <li>Kopiera din kalenderlänk ovan</li>
                 <li>Öppna appen <strong>Kalender</strong> på din Mac, iPhone eller iPad</li>
                 <li>Välj <strong>Arkiv</strong> &rarr; <strong>Ny kalenderprenumeration...</strong> (Mac) eller <strong>Inställningar</strong> &rarr; <strong>Kalender</strong> &rarr; <strong>Konton</strong> &rarr; <strong>Lägg till konto</strong> &rarr; <strong>Annat</strong> &rarr; <strong>Lägg till prenumererad kalender</strong> (iPhone/iPad)</li>
-                <li>Klistra in URL:en: <code>https://ortodoxagudstjanster.se/calendar.ics</code></li>
-                <li>Klicka på <strong>Prenumerera</strong></li>
+                <li>Klistra in länken och klicka på <strong>Prenumerera</strong></li>
             </ol>
 
             <h2>Andra kalenderappar</h2>
             <p>
-                De flesta kalenderappar stödjer ICS-prenumerationer. Leta efter ett alternativ som
-                "Prenumerera på kalender", "Lägg till kalender från URL" eller liknande och klistra in
-                adressen ovan.
+                De flesta kalenderappar stödjer prenumererade kalendrar. Leta efter ett alternativ som
+                "Prenumerera på kalender" eller "Lägg till kalender från URL" och klistra in din kalenderlänk.
             </p>
+
+            <h2>Så här kan det se ut</h2>
+            <img src="/static/gcal0.jpg" alt="Gudstjänster i Google Kalender-appen" />
         </div>
     </main>
 
+    {{template "subscribe-js" .}}
     <script>
+        function show(id) {
+            ['link-loading', 'link-empty', 'link-ready'].forEach(el => {
+                document.getElementById(el).hidden = el !== id;
+            });
+        }
+
+        function readSet(key) {
+            try {
+                const saved = localStorage.getItem(key);
+                return saved !== null ? new Set(JSON.parse(saved)) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Builds the same link as the start page's filter panel, from the choices it saved
+        async function loadLink() {
+            const includedParishes = readSet('includedParishes');
+            if (!includedParishes) {
+                show('link-empty');
+                return;
+            }
+            const includedLanguages = readSet('includedLanguages') || new Set(ALL_LANGUAGES);
+            try {
+                const [servicesRes, parishesRes] = await Promise.all([fetch('/api/services'), fetch('/api/parishes')]);
+                if (!servicesRes.ok || !parishesRes.ok) throw new Error('fetch failed');
+                const services = await servicesRes.json();
+                const withServices = new Set(services.map(s => s.parish).filter(Boolean));
+                const parishes = (await parishesRes.json()).filter(p => withServices.has(p.name));
+
+                const { counties, individual } = groupSelection(parishes, includedParishes);
+                if (counties.length === 0 && individual.length === 0) {
+                    show('link-empty');
+                    return;
+                }
+                const names = counties.map(countyDisplayName).sort((a, b) => a.localeCompare(b, 'sv'))
+                    .concat(individual.map(p => p.short_name).sort((a, b) => a.localeCompare(b, 'sv')));
+                let summary = names.join(', ');
+                if (includedLanguages.size < ALL_LANGUAGES.length) {
+                    summary += ' (språk: ' + [...includedLanguages].join(', ') + ')';
+                }
+                document.getElementById('link-summary').textContent = summary;
+                document.getElementById('ics-url').textContent = buildSubscribeUrl(parishes, includedParishes, includedLanguages);
+                show('link-ready');
+            } catch (e) {
+                document.getElementById('link-loading').textContent = 'Kunde inte ladda din kalenderlänk. Försök igen senare.';
+            }
+        }
+
         function copyUrl() {
             const url = document.getElementById('ics-url').textContent;
             navigator.clipboard.writeText(url).then(() => {
@@ -198,6 +254,8 @@
                 setTimeout(() => feedback.classList.remove('visible'), 2000);
             });
         }
+
+        loadLink();
     </script>
     {{template "site-footer-html" .}}
     {{template "theme-js" .}}

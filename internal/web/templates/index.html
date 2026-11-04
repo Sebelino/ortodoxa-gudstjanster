@@ -594,13 +594,13 @@
     {{template "a2hs-banner" .}}
     {{template "gplay-banner" .}}
 
+    {{template "subscribe-js" .}}
     <script>
         let allServices = [];
         let allParishes = [];
         let totalParishCount = 0;
         let parishByName = {};
         let includedParishes = new Set();
-        const ALL_LANGUAGES = ['Svenska', 'Engelska', 'Övrigt'];
         let includedLanguages = new Set(ALL_LANGUAGES);
         let collapsedCounties = new Set();
         let visibleWeeks = 2;
@@ -772,11 +772,6 @@
             return s.parish || 'Övrigt';
         }
 
-        function countyDisplayName(county) {
-            const names = { 'Stockholm': 'Stockholms län' };
-            return names[county] || county;
-        }
-
         function isParishShown(parishName) {
             return includedParishes.has(parishName);
         }
@@ -867,32 +862,7 @@
         }
 
         function getSubscribeUrl() {
-            const base = window.location.origin + '/calendar.ics';
-            const params = new URLSearchParams();
-
-            // Group parishes by county to determine fully-included counties vs individual parishes
-            const countyGroups = {};
-            allParishes.forEach(p => {
-                if (!countyGroups[p.county]) countyGroups[p.county] = [];
-                countyGroups[p.county].push(p.name);
-            });
-            const fullyIncludedCounties = [];
-            const individuallyIncludedParishes = [];
-            Object.entries(countyGroups).forEach(([county, names]) => {
-                if (names.every(n => includedParishes.has(n))) {
-                    fullyIncludedCounties.push(county);
-                } else {
-                    names.filter(n => includedParishes.has(n)).forEach(n => individuallyIncludedParishes.push(n));
-                }
-            });
-            if (fullyIncludedCounties.length > 0) params.set('includeCounties', fullyIncludedCounties.join(','));
-            if (individuallyIncludedParishes.length > 0) params.set('includeParishes', individuallyIncludedParishes.join(','));
-
-            if (includedLanguages.size < ALL_LANGUAGES.length) {
-                params.set('includeLang', [...includedLanguages].join(','));
-            }
-            params.set('v', Math.random().toString(36).slice(2, 6));
-            return base + '?' + params.toString();
+            return buildSubscribeUrl(allParishes, includedParishes, includedLanguages);
         }
 
         function updateSubscribeUrl() {
