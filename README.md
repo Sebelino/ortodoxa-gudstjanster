@@ -159,8 +159,8 @@ docker run \
 ### Tester
 
 ```bash
-# Enhetstester
-go test ./internal/web/ ./internal/address/ ./cmd/ingest/
+# Enhetstester (snabba, utan nätverk eller API-nyckel)
+go test -short ./...
 
 # Scrapertester mot de riktiga webbplatserna (läser API-nyckeln från gitignore/apikey.txt)
 ./run_tests.sh
