@@ -101,11 +101,17 @@ docker run \
 
 ## Endpoints
 
-- `GET /` - Web UI showing the calendar
-- `GET /services` - JSON API returning all services
-- `GET /calendar.ics` - ICS calendar feed (supports `?exclude=` filter)
+- `GET /` - Web UI showing the calendar (county prompt on first visit, parish and language filters)
+- `GET /api/services` - JSON API returning all services (`/services` redirects here)
+- `GET /api/parishes` - JSON API returning all parishes from uMap (address, county, coordinates)
+- `GET /api/last-updated` - Batch ID of the latest ingestion run (`/last-updated` redirects here)
+- `GET /calendar.ics` - ICS calendar feed. Filters: `includeCounties=`, `includeParishes=`, `includeLang=`; legacy `include=` and `exclude=` still work; no parameters means Stockholm only
+- `GET /calendar` - Calendar subscription page; builds the visitor's own ICS link from the start page's saved filters
+- `GET /parishes` - Parish list and map; `GET /parish/{slug}` - parish page
+- `GET /event/...` - Single service page
 - `GET /feedback` - Feedback form page
 - `POST /feedback` - Submit feedback (sends email via SMTP)
+- `GET /about`, `/privacy`, `/byzantine-time` - Static pages
 - `GET /health` - Health check endpoint
 
 ## Project Structure
@@ -114,30 +120,56 @@ docker run \
 ortodoxa-gudstjanster/
 ├── cmd/
 │   ├── server/main.go       # Web server entry point (reads from Firestore)
-│   └── ingest/main.go       # Ingestion job entry point (scrapes → Firestore)
+│   ├── ingest/main.go       # Ingestion job entry point (scrapes → Firestore)
+│   ├── scrape/              # Run the Finska, Gomos, Heliga Anna and Ryska scrapers locally
+│   ├── extract-text/        # Print the raw Kristi Förklaring schedule text
+│   └── srpska-*/            # Standalone tools for the Sankt Sava recurring schedule
 ├── internal/
-│   ├── model/service.go     # ChurchService data model
+│   ├── model/
+│   │   ├── service.go       # ChurchService data model
+│   │   └── correction.go    # Manual corrections applied during ingestion
+│   ├── address/address.go   # Location normalization (run on every service during ingestion)
 │   ├── email/email.go       # Shared SMTP email package (used by web + ingest)
 │   ├── firestore/client.go  # Firestore client for storing/retrieving services
+│   ├── umap/client.go       # Fetches parish data from the uMap map
+│   ├── srpska/              # Recurring-schedule helpers (Swedish weekday names etc.)
 │   ├── scraper/
 │   │   ├── scraper.go       # Scraper interface, registry, HTTP helpers
-│   │   ├── finska.go        # Finska Ortodoxa scraper (HTML parsing)
-│   │   ├── gomos.go         # St. Georgios scraper (Vision API OCR)
-│   │   ├── heligaanna.go    # Heliga Anna scraper (HTML parsing)
-│   │   ├── ryska.go         # Kristi Förklarings scraper (Vision API)
-│   │   └── srpska.go        # Sankt Sava scraper (recurring events)
+│   │   ├── icsutil.go       # ICS parsing and recurrence expansion for calendar scrapers
+│   │   ├── finska.go        # Helige Nikolai (HTML parsing)
+│   │   ├── gomos.go         # St. Georgios (Vision API OCR, upload-bucket fallback)
+│   │   ├── heligaanna.go    # Heliga Anna (HTML parsing)
+│   │   ├── ryska.go         # Kristi Förklaring (Vision API)
+│   │   ├── heligesergij.go  # Helige Sergij (Telegram posts, parsed with OpenAI)
+│   │   ├── demetrios.go     # De Helige Demetrios & Nestor, Örebro (Vision API)
+│   │   ├── ukrainska.go     # Pochaiv-ikonens ukrainska församling (Vision API)
+│   │   ├── sommarlager.go   # Ortodoxt sommarläger (Vision API)
+│   │   ├── gcalendar.go     # Google Calendar: Heliga Anna / St. Ignatios
+│   │   ├── gcalendar_manual.go # User-curated Google Calendar (parish set per event; e.g. Sankt Sava)
+│   │   ├── uppstandelse.go  # Kristi Uppståndelse, Göteborg (Google Calendar)
+│   │   ├── romanian.go      # Sankt Göran (Google Calendar)
+│   │   ├── sigfrid.go       # Helige Sigfrid och Rafael, Linköping (Google Calendar)
+│   │   ├── rumanska_linkoping.go # Rumänska ortodoxa kyrkan i Linköping (Google Calendar)
+│   │   └── uploads.go       # Manually uploaded schedule images (e.g. Helige Giorgis)
 │   ├── cache/cache.go       # HTTP response cache (used by scrapers)
 │   ├── store/
 │   │   ├── store.go         # Store interface and local file implementation
 │   │   ├── gcs.go           # Google Cloud Storage implementation
 │   │   └── bucket_reader.go # Read-only GCS bucket access (for upload bucket)
-│   ├── vision/openai.go     # OpenAI Vision API client
+│   ├── vision/              # OpenAI client (schedule OCR, text parsing, titles)
 │   └── web/
-│       ├── handler.go       # HTTP handlers (uses ServiceFetcher interface)
-│       └── templates/       # Embedded HTML templates
+│       ├── handler.go       # HTTP handlers and ICS generation (uses ServiceFetcher interface)
+│       ├── parish.go        # Parish data for pages and filters
+│       ├── offsite.go       # Off-site venue detection and ICS location formatting
+│       ├── templates/       # Embedded HTML templates (_theme.html holds shared parts)
+│       └── static/          # Images for the calendar instructions
 ├── scripts/
+│   ├── deploy.sh            # Build, push and deploy web service + ingestion job
 │   ├── inspect-firestore.go # CLI tool to inspect Firestore contents
-│   └── list-titles.go       # CLI tool to list title → service_name mappings
+│   ├── list-titles.go       # CLI tool to list title → service_name mappings
+│   ├── add-correction.go    # Add a manual correction for a scraped event
+│   ├── delete-events.go, delete-source.go # Remove services from Firestore
+│   └── umap-*.go            # List, add and delete markers on the parish map
 ├── terraform/               # Infrastructure as code (Google Cloud)
 │   ├── main.tf              # Provider config
 │   ├── variables.tf         # Input variables
@@ -315,7 +347,7 @@ Secrets must be populated manually in Google Secret Manager:
 |----------|------|---------|
 | Cloud Run Service | `ortodoxa-gudstjanster` | Web server |
 | Cloud Run Job | `ortodoxa-gudstjanster-ingest` | Ingestion (scraping) |
-| Cloud Scheduler | `ortodoxa-gudstjanster-ingest-schedule` | Triggers ingestion every 6h |
+| Cloud Scheduler | `ortodoxa-gudstjanster-ingest-schedule` | Triggers ingestion every 3h, 06–21 |
 | Firestore | `(default)` | Service data storage |
 | GCS Bucket | `ortodoxa-gudstjanster-ortodoxa-store` | Vision API cache, title cache |
 | GCS Bucket | `ortodoxa-gudstjanster-ortodoxa-uploads` | Manual schedule image uploads |
