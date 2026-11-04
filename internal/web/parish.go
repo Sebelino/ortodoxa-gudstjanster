@@ -28,6 +28,16 @@ type ParishInfo struct {
 	street string // normalized street and number, see streetKey
 }
 
+// SiteKey identifies the building a parish worships in: its street address and
+// town. Parishes sharing a building get the same key even if their uMap
+// markers sit a little apart. Returns "" for addresses without a street.
+func (p ParishInfo) SiteKey() string {
+	if p.street == "" {
+		return ""
+	}
+	return p.street + ", " + strings.ToLower(p.City)
+}
+
 var parishes []ParishInfo
 var parishBySlug map[string]ParishInfo
 var parishByName map[string]ParishInfo
