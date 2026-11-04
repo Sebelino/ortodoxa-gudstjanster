@@ -1,6 +1,7 @@
 package scraper
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -283,20 +284,25 @@ func TestNormalizeKnownParishLocationNikolaj(t *testing.T) {
 func TestConvertToServicesOffsiteLocations(t *testing.T) {
 	entries := []vision.ScheduleEntry{
 		{Date: "2026-10-31", ServiceName: "Stockholm parish without city", Location: "den finska församlingen Helige Nikolai"},
-		{Date: "2026-11-14", ServiceName: "Outside Stockholm", Location: "Aposteln Bartholomaios församling i Reykjavik"},
-		{Date: "2026-11-28", ServiceName: "Same saint, other place", Location: "Helige Nikolais kloster i Rättvik, Dalarna"},
+		{Date: "2026-11-14", ServiceName: "Abroad, not flagged", Location: "Aposteln Bartolomaios församling i Reykjavik, Island"},
+		{Date: "2026-10-18", ServiceName: "Abroad, flagged", Location: "Thor Olsens gate 9, 0177 Oslo", Abroad: true},
+		{Date: "2026-11-28", ServiceName: "Elsewhere in Sweden", Location: "Helige Nikolais kloster i Rättvik, Sverige"},
 		{Date: "2026-11-15", ServiceName: "At home"},
 	}
 	services := (&GomosScraper{}).convertToServices(entries, "")
 
-	if len(services) != 2 {
-		t.Fatalf("got %d services, want 2: %+v", len(services), services)
+	var names []string
+	for _, s := range services {
+		names = append(names, s.ServiceName)
+	}
+	if want := []string{"Stockholm parish without city", "Elsewhere in Sweden", "At home"}; !reflect.DeepEqual(names, want) {
+		t.Fatalf("services = %v, want %v", names, want)
 	}
 	if got, want := *services[0].Location, "Bellmansgatan 13, 118 47 Stockholm"; got != want {
 		t.Errorf("location = %q, want %q", got, want)
 	}
-	if got := services[1].ServiceName; got != "At home" {
-		t.Errorf("second service = %q, want the home service", got)
+	if got, want := *services[1].Location, "Helige Nikolais kloster i Rättvik, Sverige"; got != want {
+		t.Errorf("location = %q, want %q", got, want)
 	}
 }
 

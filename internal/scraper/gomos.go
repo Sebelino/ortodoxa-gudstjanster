@@ -25,8 +25,12 @@ const (
 	gomosParishSlug  = "st-georgios"
 	gomosScheduleURL = "https://gomos.se/en/category/schedule/"
 	gomosLocation    = "Birger Jarlsgatan 92, 114 20 Stockholm"
-	gomosHomeCity    = "stockholm"
 )
+
+// foreignPlaceRe matches countries and capitals near Sweden, in Swedish and
+// English. The OCR's abroad flag alone misses some, such as a liturgy in
+// "Reykjavik, Island".
+var foreignPlaceRe = regexp.MustCompile(`(?i)\b(island|iceland|reykjavik|norge|norway|oslo|danmark|denmark|köpenhamn|copenhagen|finland|helsingfors|helsinki|estland|estonia|tallinn|lettland|latvia|riga|litauen|lithuania|vilnius|tyskland|germany|berlin|polen|poland|grekland|greece|aten|athens)\b`)
 
 // GomosScraper scrapes the St. Georgios Cathedral schedule using OpenAI Vision API.
 type GomosScraper struct {
@@ -673,18 +677,14 @@ func (s *GomosScraper) convertToServices(entries []vision.ScheduleEntry, sourceU
 
 		location := gomosLocation
 		if entry.Location != "" {
-			// St. Georgios has one home venue in Stockholm. A named location
-			// elsewhere (whether abroad, like a Reykjavik parish, or elsewhere
-			// in Sweden, like a hierarchical liturgy in Borås) is a one-off
-			// away from the parish's typical location(s), not a normal
-			// St. Georgios service — skip it so the calendar stays relevant
-			// to members looking for services at their own parish.
-			// Known parishes are resolved first: a schedule can name one without
-			// spelling out the city.
-			location = normalizeKnownParishLocation(entry.Location)
-			if !strings.Contains(strings.ToLower(location), gomosHomeCity) {
+			// Liturgies the Metropolitan holds elsewhere in Sweden are kept:
+			// some members travel to them, and the web UI tags them with
+			// their venue. Ones abroad are out of scope for the site.
+			if entry.Abroad || foreignPlaceRe.MatchString(entry.Location) {
 				continue
 			}
+			// A schedule can name a known parish without spelling out its address
+			location = normalizeKnownParishLocation(entry.Location)
 		}
 		time := entry.Time
 
@@ -701,9 +701,9 @@ func (s *GomosScraper) convertToServices(entries []vision.ScheduleEntry, sourceU
 			Date:        entry.Date,
 			DayOfWeek:   entry.DayOfWeek,
 			ServiceName: entry.ServiceName,
-			Location:  &location,
-			Time:      &time,
-			Occasion:  occasion,
+			Location:    &location,
+			Time:        &time,
+			Occasion:    occasion,
 		})
 	}
 
