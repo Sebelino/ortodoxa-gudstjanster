@@ -251,7 +251,7 @@ This prevents broken scrapers or flaky networks from silently replacing good dat
 
 ## Web Frontend
 
-- All user-facing text is in Swedish. Instructions should use the names shown on Swedish-language devices (e.g. "Synkronisera", "Lägg till prenumererad kalender")
+- All user-facing text is in Swedish. Instructions should use the names shown on Swedish-language devices (e.g. "Synkronisera", "Lägg till abonnerad kalender"). Check them against Apple's and Google's Swedish help pages (e.g. support.apple.com/sv-se) rather than guessing
 - The start page and `/calendar` share the saved filters in localStorage (`includedParishes`, `includedLanguages`) and the link-building code in the `subscribe-js` template in `_theme.html`. Change both pages together
 
 ## Parish Data (uMap)
@@ -308,8 +308,9 @@ The Gomos scraper filters duplicate images (same schedule in Swedish/Greek) befo
 ## Testing
 
 ```bash
-# Unit tests (fast, offline)
-go test ./internal/web/ ./internal/address/ ./cmd/ingest/
+# Unit tests (fast, offline; -short skips tests that hit live websites,
+# and tests that need OpenAI skip themselves without OPENAI_API_KEY)
+go test -short ./...
 
 # Scraper tests against the live websites
 ./run_tests.sh
