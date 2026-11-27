@@ -196,6 +196,16 @@ func (s *SommarlagerScraper) eventsToServices(events []vision.CampEvent, notice 
 	lang := "Svenska"
 
 	for _, event := range events {
+		// Drop hallucinated deadline events: the AI sometimes creates a
+		// "Sista anmälningsdag" event when the page only says registration
+		// opens on a date. If the notes mention "öppnar" (opens) it is not
+		// an actual deadline.
+		if strings.HasPrefix(event.ServiceName, "Sista anmälningsdag") &&
+			strings.Contains(strings.ToLower(event.Notes), "öppnar") {
+			log.Printf("sommarlager: skipping hallucinated deadline event on %s", event.Date)
+			continue
+		}
+
 		notes := event.Notes
 		if notice != "" {
 			if notes != "" {
