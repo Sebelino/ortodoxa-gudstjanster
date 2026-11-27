@@ -7,8 +7,9 @@ RUN go mod download
 
 COPY cmd/ cmd/
 COPY internal/ internal/
-RUN CGO_ENABLED=0 GOOS=linux go build -o server ./cmd/server
-RUN CGO_ENABLED=0 GOOS=linux go build -o ingest ./cmd/ingest
+RUN CGO_ENABLED=0 GOOS=linux go build -o server ./cmd/server & \
+    CGO_ENABLED=0 GOOS=linux go build -o ingest ./cmd/ingest & \
+    wait
 
 FROM alpine:3.21
 
