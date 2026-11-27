@@ -1029,7 +1029,8 @@ Today is %s.
 
 Generate the following events:
 1. For the camp itself: create ONE single event with service_name "Ortodoxt sommarläger". Set date to the first day and end_date to the last day. Notes should include the location and any relevant info (e.g., "Sjöbonäs lägergård, Kinnarumma").
-2. For the registration deadline: create ONE event on the deadline date with service_name "Sista anmälningsdag: Ortodoxt sommarläger" and notes with registration details (price, link, etc). No end_date needed.
+2. If the page mentions a registration DEADLINE (sista anmälningsdag, sista dag att anmäla sig, or similar): create ONE event on the deadline date with service_name "Sista anmälningsdag: Ortodoxt sommarläger" and notes with registration details (price, link, etc). No end_date needed.
+3. If the page only mentions when registration OPENS (anmälan öppnar) but no closing deadline, do NOT create a deadline event.
 
 Return a JSON array with these fields:
 - date: YYYY-MM-DD format (start date)

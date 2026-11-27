@@ -78,7 +78,7 @@ func (s *SommarlagerScraper) Fetch(ctx context.Context) ([]model.ChurchService, 
 	// Check cache by content hash
 	hash := sha256.Sum256([]byte(combined))
 	checksum := hex.EncodeToString(hash[:])
-	cacheKey := "sommarlager/v5/" + checksum
+	cacheKey := "sommarlager/v6/" + checksum
 
 	var events []vision.CampEvent
 	notice := extractSommarlagerNotice(combined)
