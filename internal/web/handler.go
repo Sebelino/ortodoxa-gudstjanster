@@ -772,7 +772,10 @@ func filterAndSort(services []model.ChurchService) []model.ChurchService {
 
 // deduplicateServices removes duplicate events that share the same parish,
 // date, and start time (first component of the time range). When duplicates
-// are found, the event with the most detail is kept.
+// are found, the event with the most detail is kept. Only events from
+// different sources count as duplicates: one source listing two events at the
+// same time means two events (e.g. a parish's own liturgy and an "Observera"
+// liturgy its bishop holds in another parish).
 func deduplicateServices(services []model.ChurchService) []model.ChurchService {
 	type dedupeKey struct {
 		parish string
@@ -780,7 +783,7 @@ func deduplicateServices(services []model.ChurchService) []model.ChurchService {
 		time   string
 	}
 
-	best := make(map[dedupeKey]int) // key → index in result
+	seen := make(map[dedupeKey][]int) // key → indices in result
 	var result []model.ChurchService
 
 	for _, s := range services {
@@ -794,13 +797,20 @@ func deduplicateServices(services []model.ChurchService) []model.ChurchService {
 		}
 		key := dedupeKey{parish: parishGroup(s), date: s.Date, time: t}
 
-		if existingIdx, ok := best[key]; ok {
-			// Keep the one with more detail
-			if serviceDetail(s) > serviceDetail(result[existingIdx]) {
-				result[existingIdx] = s
+		merged := false
+		for _, idx := range seen[key] {
+			if result[idx].Source == s.Source {
+				continue
 			}
-		} else {
-			best[key] = len(result)
+			// Keep the one with more detail
+			if serviceDetail(s) > serviceDetail(result[idx]) {
+				result[idx] = s
+			}
+			merged = true
+			break
+		}
+		if !merged {
+			seen[key] = append(seen[key], len(result))
 			result = append(result, s)
 		}
 	}

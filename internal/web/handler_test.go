@@ -735,6 +735,32 @@ func TestServeIcon(t *testing.T) {
 	}
 }
 
+func TestDeduplicateServicesKeepsSameSourceEvents(t *testing.T) {
+	today := time.Now().Format("2006-01-02")
+	services := []model.ChurchService{
+		{
+			Parish:      "St. Georgios Cathedral",
+			Source:      "St. Georgios Cathedral",
+			Date:        today,
+			ServiceName: "Gudomlig liturgi",
+			Time:        ptr("10:00"),
+			Location:    ptr("Birger Jarlsgatan 92, 114 20 Stockholm"),
+		},
+		{
+			Parish:      "St. Georgios Cathedral",
+			Source:      "St. Georgios Cathedral",
+			Date:        today,
+			ServiceName: "Ärkeprästerlig gudomlig liturgi i den finska församlingen",
+			Time:        ptr("10:00"),
+			Location:    ptr("Bellmansgatan 13, 118 47 Stockholm"),
+		},
+	}
+
+	if got := deduplicateServices(services); len(got) != 2 {
+		t.Fatalf("expected both same-source events to be kept, got %d", len(got))
+	}
+}
+
 func TestDeduplicateServices(t *testing.T) {
 	today := time.Now().Format("2006-01-02")
 
