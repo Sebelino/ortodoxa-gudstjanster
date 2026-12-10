@@ -151,6 +151,7 @@ func main() {
 	registry.Register(scraper.NewSommarlagerScraper(gcsStore, visionClient))
 	registry.Register(scraper.NewSigfridScraper())
 	registry.Register(scraper.NewRumanskaLinkopingScraper())
+	registry.Register(scraper.NewKonstantinHelenaScraper())
 	if uploadReader != nil {
 		uploadParishes := map[string]scraper.UploadParishInfo{
 			"helige-giorgis": {
