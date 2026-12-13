@@ -251,6 +251,22 @@ func cleanUkrainskaLocation(location string) string {
 	return strings.TrimRight(ukrainskaTownPrefixRe.ReplaceAllString(strings.TrimSpace(location), ""), ". ")
 }
 
+// ukrainskaVesperToVigil replaces "Vesper"/"Vespergudstjänst" with "Vigilia"
+// in a service name. Saturday evening services are vigils, not vespers.
+func ukrainskaVesperToVigil(name string) string {
+	lower := strings.ToLower(name)
+	switch {
+	case strings.HasPrefix(lower, "vespergudstjänst"):
+		return "Vigilia" + name[len("Vespergudstjänst"):]
+	case lower == "vesper":
+		return "Vigilia"
+	case strings.HasPrefix(lower, "vesper"):
+		return "Vigilia" + name[len("Vesper"):]
+	default:
+		return name
+	}
+}
+
 func (s *UkrainskaScraper) convertToServices(entries []vision.ScheduleEntry, sourceURL string) []model.ChurchService {
 	var services []model.ChurchService
 	for _, entry := range entries {
@@ -268,6 +284,13 @@ func (s *UkrainskaScraper) convertToServices(entries []vision.ScheduleEntry, sou
 			occasion = &entry.Occasion
 		}
 
+		serviceName := entry.ServiceName
+		// The AI translates "Вечірнє богослужіння" as "Vesper", but on
+		// Saturdays the evening service is a Vigil (Всенічне бдіння).
+		if entry.DayOfWeek == "Lördag" {
+			serviceName = ukrainskaVesperToVigil(serviceName)
+		}
+
 		services = append(services, model.ChurchService{
 			Parish:      "",
 			ParishSlug:  ukrainskaParishSlug,
@@ -275,7 +298,7 @@ func (s *UkrainskaScraper) convertToServices(entries []vision.ScheduleEntry, sou
 			SourceURL:   sourceURL,
 			Date:        entry.Date,
 			DayOfWeek:   entry.DayOfWeek,
-			ServiceName: entry.ServiceName,
+			ServiceName: serviceName,
 			Location:    &location,
 			Time:        &t,
 			Occasion:    occasion,
