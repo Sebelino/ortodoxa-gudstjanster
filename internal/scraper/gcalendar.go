@@ -28,6 +28,7 @@ var locationMapping = []struct {
 }{
 	{"Petruskyrkan", parishHeligaAnna, "Kyrkvägen 27, 182 74 Stocksund", "Svenska"},
 	{"Heliga Annas Ortodoxa", parishHeligaAnna, "Kyrkvägen 27, 182 74 Stocksund", "Svenska"},
+	{"Heliga Anna av Novgorod", parishHeligaAnna, "Kyrkvägen 27, 182 74 Stocksund", "Svenska"},
 	{"Sankt Ignatios Folkhögskola", parishStIgnatios, "Nygatan 2, 151 72 Södertälje", "Svenska, grekiska, serbiska"},
 	{"Sankt Ignatios andliga akademi", parishStIgnatios, "Nygatan 2, 151 72 Södertälje", "Svenska, grekiska, serbiska"},
 	// Catch-all for Södertälje addresses not matching above
