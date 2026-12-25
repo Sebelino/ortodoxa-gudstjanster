@@ -108,7 +108,10 @@
     <main>
         <h1 class="page-title">Ortodoxa f&ouml;rsamlingar</h1>
         <div id="map"></div>
-        <p style="text-align:right;margin:-0.5rem 0 0.75rem;font-size:0.8rem;"><a href="https://umap.openstreetmap.fr/sv/map/ortodoxi-i-sverige_1414550" target="_blank" rel="noopener" style="color:var(--link);">Visa fullständig karta</a></p>
+        <div style="display:flex;justify-content:space-between;align-items:start;margin:-0.5rem 0 0.75rem;flex-wrap:wrap;gap:0.5rem;">
+            <div id="legend" style="display:flex;flex-wrap:wrap;gap:0.25rem 0.75rem;font-size:0.8rem;"></div>
+            <a href="https://umap.openstreetmap.fr/sv/map/ortodoxi-i-sverige_1414550" target="_blank" rel="noopener" style="font-size:0.8rem;color:var(--link);white-space:nowrap;">Visa fullständig karta</a>
+        </div>
 
         <p style="margin-bottom:1rem;font-size:0.9rem;color:var(--text-muted);">Det finns just nu {{.TotalCount}} k&auml;nda &ouml;stortodoxa f&ouml;rsamlingar i Sverige. Om du m&auml;rker att en f&ouml;rsamling saknas, <a href="/feedback" style="color:var(--link);">kontakta oss</a> g&auml;rna.</p>
 
@@ -117,7 +120,7 @@
             <div class="county-heading">{{.County}}</div>
             <div class="parish-list">
                 {{range .Parishes}}
-                <a class="parish-card" href="/parish/{{.Slug}}">
+                <a class="parish-card" href="/parish/{{.Slug}}" data-patriarchate="{{.Patriarchate}}">
                     <div class="parish-card-body">
                         <div class="parish-name">{{.Name}}</div>
                         <div class="parish-tradition">{{if .Tradition}}{{.Tradition}}{{if .Patriarchate}} &middot; {{.Patriarchate}}{{end}}{{else}}{{.Patriarchate}}{{end}}</div>
@@ -207,6 +210,38 @@
         });
 
         map.fitBounds(bounds, {padding: [30, 30]});
+
+        // Legend
+        var usedPatriarchates = {};
+        parishes.forEach(function(p) { if (p.patriarchate) usedPatriarchates[p.patriarchate] = true; });
+        var legendEl = document.getElementById('legend');
+        Object.keys(usedPatriarchates).sort().forEach(function(name) {
+            var color = patriarchateColors[name] || '#888';
+            var item = document.createElement('span');
+            item.style.cssText = 'display:inline-flex;align-items:center;gap:3px;cursor:pointer;opacity:1;transition:opacity 0.2s';
+            item.innerHTML = '<svg width="10" height="10"><circle cx="5" cy="5" r="5" fill="' + color + '"/></svg>' + name;
+            item.dataset.patriarchate = name;
+            item.dataset.active = '1';
+            item.addEventListener('click', function() { togglePatriarchate(name); });
+            legendEl.appendChild(item);
+        });
+
+        var activeFilter = null;
+        function togglePatriarchate(name) {
+            if (activeFilter === name) {
+                activeFilter = null;
+            } else {
+                activeFilter = name;
+            }
+            // Update legend items
+            legendEl.querySelectorAll('span').forEach(function(item) {
+                item.style.opacity = (!activeFilter || item.dataset.patriarchate === activeFilter) ? '1' : '0.3';
+            });
+            // Update parish cards
+            document.querySelectorAll('.parish-card').forEach(function(card) {
+                card.style.display = (!activeFilter || card.dataset.patriarchate === activeFilter) ? '' : 'none';
+            });
+        }
     </script>
     {{template "site-footer-html" .}}
     {{template "theme-js" .}}
