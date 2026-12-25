@@ -255,7 +255,9 @@
             // Update map markers
             allMarkers.forEach(function(m) {
                 var match = !activeFilter || m._patriarchates.indexOf(activeFilter) !== -1;
-                m.setOpacity(match ? 1 : 0.05);
+                m.setOpacity(match ? 1 : 0.02);
+                if (match) { m.getElement().style.pointerEvents = ''; }
+                else { m.closePopup(); m.getElement().style.pointerEvents = 'none'; }
             });
         }
     </script>
